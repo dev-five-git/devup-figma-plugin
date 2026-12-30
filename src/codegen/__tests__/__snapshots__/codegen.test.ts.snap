@@ -1424,7 +1424,7 @@ exports[`render real world component real world $ 5`] = `
       pr="110px"
       pt="49px"
     >
-      <Box bg="linear-gradient(-47deg, #8ADAFF 29.62%, #C6C9CE 83.86%)" borderRadius="1000px" boxSize="150px" overflow="hidden" />
+      <Box bg="linear-gradient(-47.29deg, #8ADAFF 29.61%, #C6C9CE 83.87%)" borderRadius="1000px" boxSize="150px" overflow="hidden" />
     </Flex>
   )
 }"
@@ -1458,7 +1458,7 @@ exports[`render real world component real world $ 7`] = `
       pr="100px"
       pt="83px"
     >
-      <Box bg="radial-gradient(43% 21% at 32% 39%, #8ADAFF 0%, #DDEAFF 100%)" borderRadius="1000px" boxSize="150px" overflow="hidden" />
+      <Box bg="radial-gradient(33.84% 33.84% at 32% 39%, #8ADAFF 0%, #DDEAFF 100%)" borderRadius="1000px" boxSize="150px" overflow="hidden" />
     </Flex>
   )
 }"
