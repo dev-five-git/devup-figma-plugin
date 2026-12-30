@@ -334,13 +334,11 @@ async function convertGradientLinear(
   const center = { x: width / 2, y: height / 2 }
 
   // 3. Calculate gradient angle
-  // Figma: right is 0 degrees, increases clockwise
-  const figmaAngle = _calculateAngle(start, end)
-
-  // 3.1 Convert Figma angle to CSS angle
-  // CSS: up is 0 degrees, increases clockwise
-  // Conversion formula: cssAngle = (figmaAngle + 90) % 360
-  const cssAngle = Math.round((figmaAngle - 180) % 360)
+  const cssAngle = _calculateLinearAngle(
+    gradientData.gradientTransform,
+    width,
+    height,
+  )
 
   // 4. Calculate CSS gradient length
   const gradientLength = _calculateGradientLength(width, height, cssAngle)
@@ -364,7 +362,7 @@ async function convertGradientLinear(
   )
 
   // 7. Generate CSS linear gradient string
-  return `linear-gradient(${cssAngle}deg, ${stops
+  return `linear-gradient(${fmtPct(cssAngle)}deg, ${stops
     .map((stop) => `${stop.colorString} ${fmtPct(stop.position * 100)}%`)
     .join(', ')})`
 }
@@ -389,22 +387,28 @@ function _calculateActualPositions(
   }
 }
 
-function _calculateAngle(startPoint: Point, endPoint: Point): number {
-  const deltaX = endPoint.x - startPoint.x
-  const deltaY = endPoint.y - startPoint.y
+/**
+ * The CSS angle (up is 0 degrees, increases clockwise) of a linear gradient.
+ *
+ * Figma keeps a gradient in the unit square and stretches it with the box, so
+ * the lines of one color are no longer at a right angle to the line between the
+ * two handles, as CSS always draws them. The first row of the transform is how
+ * the position changes along x and y, which is at a right angle to those lines.
+ */
+function _calculateLinearAngle(
+  gradientTransform: number[][],
+  width: number,
+  height: number,
+): number {
+  const [alongX, alongY] = gradientTransform[0]
+  // A line has no height. 0.01 is the smallest size of anything else.
+  const x = alongX / Math.max(width, 0.01)
+  const y = alongY / Math.max(height, 0.01)
+  const degrees = Math.atan2(x, -y) * (180 / Math.PI)
+  const angle = Math.round(degrees * 100) / 100
 
-  // Calculate angle using atan2 function (in radians)
-  // atan2 returns values between -π and π
-  let angle = Math.atan2(deltaY, deltaX)
-
-  // Convert radians to degrees
-  angle = angle * (180 / Math.PI)
-
-  // Convert to Figma's angle system
-  angle = (angle - 90) % 360
-
-  // Convert negative angles to positive (e.g., -90 degrees -> 270 degrees)
-  return angle < 0 ? angle + 360 : angle
+  // Straight down is written as -180
+  return angle === 180 ? -180 : angle
 }
 
 function _calculateGradientLength(
@@ -525,9 +529,8 @@ function _calculateRadialPositions(
 ) {
   const matrixInverse = _inverseMatrix(gradientTransform)
 
-  // In radial gradient space, center is at [0.5, 0.5] and radius extends to [1, 0.5]
+  // In radial gradient space, center is at [0.5, 0.5] and the two radii extend to [1, 0.5] and [0.5, 1]
   const normalizedCenter = _applyMatrixToPoint(matrixInverse, [0.5, 0.5])
-  const normalizedRadius = _applyMatrixToPoint(matrixInverse, [1, 1])
 
   // Convert to pixel coordinates
   const center = {
@@ -535,27 +538,13 @@ function _calculateRadialPositions(
     y: normalizedCenter.y * height,
   }
 
-  // Calculate radius point in pixel coordinates
-  const radiusPoint = {
-    x: normalizedRadius.x * width,
-    y: normalizedRadius.y * height,
-  }
+  // How far the ellipse reaches along x and y, also when it is turned.
+  // CSS cannot turn an ellipse, so one that is turned and not round stays an approximation.
+  const [[ux, vx], [uy, vy]] = matrixInverse
+  const radiusW = (Math.hypot(ux, vx) / 2) * width
+  const radiusH = (Math.hypot(uy, vy) / 2) * height
 
-  // Calculate radius as distance from center to the radius point (for backward compatibility)
-  const radius = Math.sqrt(
-    (radiusPoint.x - center.x) ** 2 + (radiusPoint.y - center.y) ** 2,
-  )
-
-  // Calculate separate radius for width and height in normalized space
-  // The difference in normalized space represents the actual radius ratio
-  const normalizedRadiusW = Math.abs(normalizedRadius.x - normalizedCenter.x)
-  const normalizedRadiusH = Math.abs(normalizedRadius.y - normalizedCenter.y)
-
-  // Convert normalized radius to pixel coordinates
-  const radiusW = normalizedRadiusW * width
-  const radiusH = normalizedRadiusH * height
-
-  return { center, radius, radiusW, radiusH }
+  return { center, radiusW, radiusH }
 }
 
 function _calculateAngularPositions(
