@@ -401,7 +401,10 @@ function _calculateLinearAngle(
   height: number,
 ): number {
   const [alongX, alongY] = gradientTransform[0]
-  const degrees = Math.atan2(alongX / width, -alongY / height) * (180 / Math.PI)
+  // A line has no height. 0.01 is the smallest size of anything else.
+  const x = alongX / Math.max(width, 0.01)
+  const y = alongY / Math.max(height, 0.01)
+  const degrees = Math.atan2(x, -y) * (180 / Math.PI)
   const angle = Math.round(degrees * 100) / 100
 
   // Straight down is written as -180

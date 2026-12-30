@@ -167,6 +167,19 @@ describe('linear gradients are where Figma draws them', () => {
   )
 })
 
+test('a gradient along a line, which has no height, keeps its direction', async () => {
+  const { css } = await draw(
+    'GRADIENT_LINEAR',
+    [
+      [1, 0, 0],
+      [0, 1, 0],
+    ],
+    400,
+    0,
+  )
+  expect(css).toBe('linear-gradient(90deg, #F00 0%, #00F 100%)')
+})
+
 describe('radial gradients are where Figma draws them', () => {
   test.each([
     [
